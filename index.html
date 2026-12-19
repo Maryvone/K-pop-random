@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Random dance K-pop</title>
+<meta name="claude:search" content="Jeu de random dance K-pop : des extraits de chansons K-pop s'enchaînent au hasard avec un compte à rebours, pour danser dès qu'on reconnaît le titre. On choisit les groupes, le nombre de titres et la durée des extraits. Grand affichage pensé pour la télé.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#ff2d87;--ink:#1a0b2e;--sun:#ffe14d;--paper:#fff;--soft:#2b1747}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ink);color:var(--paper);font:17px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.big{font-family:"Dela Gothic One",Outfit,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:999px;min-height:48px;padding:0 22px;font-weight:800}
+button:focus-visible,select:focus-visible,textarea:focus-visible,.chip:focus-within{outline:3px solid var(--sun);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#setup header{background:var(--pink);padding:28px 20px 34px}
+#setup header div,#setup main{max-width:1100px;margin:auto}
+#setup h1{font-size:clamp(38px,8vw,64px);color:var(--ink)}
+#setup header p{margin:8px 0 0;color:var(--ink);font-weight:600;max-width:60ch}
+#setup main{padding:24px 20px 60px;display:grid;gap:28px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+label.f{display:grid;gap:6px;font-weight:600}
+select,textarea{background:var(--soft);color:var(--paper);border:2px solid #4a2d72;border-radius:14px;padding:10px 12px;font-size:16px;min-height:48px}
+textarea{min-height:110px;resize:vertical}
+h2{font-size:26px;margin-bottom:10px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.ghost{background:transparent;color:var(--paper);border:2px solid #5a3a85;min-height:40px;padding:0 16px}
+.ghost.on{background:var(--sun);color:var(--ink);border-color:var(--sun)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 14px;background:var(--soft);border:2px solid #4a2d72;font-weight:600;cursor:pointer;user-select:none}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip small{opacity:.7}
+.chip:has(input:checked){background:var(--paper);color:var(--ink);border-color:var(--paper)}
+#go{background:var(--sun);color:var(--ink);font-size:22px;min-height:64px;padding:0 40px;justify-self:start}
+#count{font-weight:600;opacity:.85}
+.note{font-size:14px;opacity:.7;margin:6px 0 0}
+</style>
+<section id="setup">
+  <header><div>
+    <h1>Random dance K-pop</h1>
+    <p>Les refrains s'enchaînent au hasard. Tu reconnais la chanson ? Tu danses. Tu ne la connais pas ? Tu sors du cercle.</p>
+  </div></header>
+  <main>
+    <div class="row">
+      <label class="f">Nombre de titres
+        <select id="n"><option>10</option><option selected>20</option><option>30</option><option value="999">Tous</option></select>
+      </label>
+      <label class="f">Durée de chaque extrait
+        <select id="dur"><option value="15">15 secondes</option><option value="20" selected>20 secondes</option><option value="30">30 secondes</option></select>
+      </label>
+      <label class="f">Pause entre les titres
+        <select id="gap"><option value="3" selected>3 secondes</option><option value="5">5 secondes</option><option value="8">8 secondes</option></select>
+      </label>
+      <label class="f">Titre affiché
+        <select id="reveal"><option value="before" selected>Avant la musique</option><option value="during">Quand la musique démarre</option></select>
+      </label>
+    </div>
+
+    <div>
+      <h2>Groupes</h2>
+      <div class="bar">
+        <button class="ghost" data-pick="all">Tout</button>
+        <button class="ghost" data-pick="g">Girls groups</button>
+        <button class="ghost" data-pick="b">Boys groups</button>
+        <button class="ghost" data-pick="none">Aucun</button>
+        <span id="count"></span>
+      </div>
+      <div class="chips" id="artists"></div>
+    </div>
+
+    <div>
+      <h2>Nouveautés K-pop</h2>
+      <p class="note" id="dzInfo" style="font-size:16px;opacity:.85">Recherche des titres K-pop les plus écoutés sur Deezer…</p>
+    </div>
+
+    <div>
+      <h2>Ajouter des chansons</h2>
+      <label class="f">Une par ligne, sous la forme « Artiste - Titre »
+        <textarea id="custom" placeholder="TWICE - Strategy&#10;BTS - Butter"></textarea>
+      </label>
+      <p class="note">Elles sont ajoutées au tirage et gardées sur ce téléphone.</p>
+      <p class="note" id="banInfo"></p>
+    </div>
+
+    <button id="go">C'est parti</button>
+  </main>
+</section>
+
+<style>
+#play{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:var(--ink);overflow:hidden}
+#bg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(40px) saturate(1.4);opacity:.45;transition:opacity .6s}
+#play>*{position:relative}
+#top{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;font-weight:800}
+#step{background:var(--pink);color:var(--ink);border-radius:999px;padding:6px 16px}
+#stage{display:grid;place-items:center;text-align:center;padding:10px 20px;gap:18px;align-content:center}
+#cover{width:min(52vmin,340px);aspect-ratio:1;border-radius:24px;object-fit:cover;box-shadow:0 20px 60px #0008;background:var(--soft)}
+#num{font-size:min(40vmin,260px);color:var(--sun)}
+#title{font-size:clamp(34px,7vw,76px);max-width:16ch}
+#artist{font-size:clamp(22px,4vw,40px);font-weight:800;color:var(--pink);margin-top:-6px}
+#msg{font-size:22px;font-weight:600;opacity:.85}
+#prog{height:12px;background:#ffffff22}
+#prog i{display:block;height:100%;width:0;background:var(--pink)}
+#ctl{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;padding:16px 20px 22px}
+#ctl button{background:var(--paper);color:var(--ink)}
+#ctl #stop{background:transparent;color:var(--paper);border:2px solid #ffffff55}
+#tap{background:var(--sun);color:var(--ink);font-size:22px;min-height:64px}
+#end h2{font-size:clamp(48px,10vw,96px);color:var(--sun)}
+</style>
+<section id="play" class="hide">
+  <div id="bg"></div>
+  <div id="top"><span id="step">1 / 20</span><span id="next"></span></div>
+  <div id="stage">
+    <div id="num" class="big hide">3</div>
+    <img id="cover" class="hide" alt="">
+    <div><div id="title" class="big"></div><div id="artist"></div></div>
+    <div id="msg"></div>
+    <button id="tap" class="hide">Lancer la musique</button>
+    <div id="end" class="hide"><h2>Bravo !</h2><p id="endtxt"></p><button id="again" style="background:var(--sun);color:var(--ink)">Rejouer</button></div>
+  </div>
+  <div><div id="prog"><i></i></div>
+    <div id="ctl"><button id="pause">Pause</button><button id="skip">Passer</button><button id="ban">Ne plus la proposer</button><button id="stop">Arrêter</button></div>
+  </div>
+</section>
+
+<script>
+{
+const SONGS = [
+ // girls groups
+ ["NewJeans","Super Shy","g"],["NewJeans","Hype Boy","g"],["NewJeans","ETA","g"],["NewJeans","OMG","g"],["NewJeans","How Sweet","g"],
+ ["LE SSERAFIM","ANTIFRAGILE","g"],["LE SSERAFIM","UNFORGIVEN","g"],["LE SSERAFIM","EASY","g"],["LE SSERAFIM","CRAZY","g"],["LE SSERAFIM","Perfect Night","g"],
+ ["aespa","Next Level","g"],["aespa","Spicy","g"],["aespa","Supernova","g"],["aespa","Armageddon","g"],["aespa","Whiplash","g"],
+ ["IVE","LOVE DIVE","g"],["IVE","After LIKE","g"],["IVE","I AM","g"],["IVE","Baddie","g"],["IVE","HEYA","g"],
+ ["ITZY","WANNABE","g"],["ITZY","DALLA DALLA","g"],["ITZY","LOCO","g"],["ITZY","SNEAKERS","g"],
+ ["TWICE","TT","g"],["TWICE","FANCY","g"],["TWICE","What is Love?","g"],["TWICE","The Feels","g"],["TWICE","I CAN'T STOP ME","g"],
+ ["BLACKPINK","DDU-DU DDU-DU","g"],["BLACKPINK","How You Like That","g"],["BLACKPINK","Pink Venom","g"],["BLACKPINK","Shut Down","g"],["BLACKPINK","Kill This Love","g"],
+ ["(G)I-DLE","Queencard","g"],["(G)I-DLE","TOMBOY","g"],["(G)I-DLE","Nxde","g"],
+ ["Red Velvet","Psycho","g"],["Red Velvet","Red Flavor","g"],
+ ["ILLIT","Magnetic","g"],["BABYMONSTER","SHEESH","g"],["KISS OF LIFE","Midas Touch","g"],["NMIXX","O.O","g"],
+ ["ROSÉ","APT.","g"],["JENNIE","like JENNIE","g"],["LISA","MONEY","g"],
+ // boys groups
+ ["BTS","Dynamite","b"],["BTS","Butter","b"],["BTS","Permission to Dance","b"],["BTS","FIRE","b"],["BTS","DNA","b"],
+ ["Stray Kids","God's Menu","b"],["Stray Kids","MANIAC","b"],["Stray Kids","S-Class","b"],["Stray Kids","LALALALA","b"],["Stray Kids","Chk Chk Boom","b"],
+ ["SEVENTEEN","Super","b"],["SEVENTEEN","HOT","b"],["SEVENTEEN","Left & Right","b"],
+ ["ATEEZ","Guerrilla","b"],["ATEEZ","BOUNCY","b"],
+ ["TOMORROW X TOGETHER","Sugar Rush Ride","b"],["TOMORROW X TOGETHER","0X1=LOVESONG","b"],
+ ["ENHYPEN","Bite Me","b"],["ENHYPEN","Drunk-Dazed","b"],
+ ["RIIZE","Get A Guitar","b"],["RIIZE","Boom Boom Bass","b"],
+ ["NCT 127","Kick It","b"],["NCT DREAM","Hot Sauce","b"],["ZEROBASEONE","In Bloom","b"],
+ ["BOYNEXTDOOR","Earth, Wind & Fire","b"],["EXO","Love Shot","b"],["BIGBANG","BANG BANG BANG","b"],["PSY","Gangnam Style","b"]
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g,"");
+const store = {get(k,d){try{const v=localStorage.getItem("kr_"+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("kr_"+k,JSON.stringify(v))}catch{}}};
+
+/* ---------- réglages ---------- */
+const artists = [...new Map(SONGS.map(s=>[s[0],s[2]])).entries()];
+const off = new Set(store.get("off",[]));
+$("artists").innerHTML = artists.map(([a,g],i)=>{
+  const c = SONGS.filter(s=>s[0]===a).length;
+  return `<label class="chip"><input type="checkbox" data-a="${esc(a)}" data-g="${g}" ${off.has(a)?"":"checked"}>${esc(a)} <small>${c}</small></label>`;
+}).join("");
+for (const id of ["n","dur","gap","reveal"]) { const v = store.get(id,null); if (v!=null) $(id).value = v; $(id).onchange = () => store.set(id,$(id).value); }
+$("custom").value = store.get("custom","");
+$("custom").oninput = () => { store.set("custom",$("custom").value); updCount(); };
+
+const boxes = () => [...document.querySelectorAll("#artists input")];
+function updCount(){
+  const on = new Set(boxes().filter(b=>b.checked).map(b=>b.dataset.a));
+  store.set("off", boxes().filter(b=>!b.checked).map(b=>b.dataset.a));
+  $("count").textContent = pool().length + " chansons dans le tirage";
+}
+function customSongs(){
+  return $("custom").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{
+    const i = l.indexOf(" - ");
+    return i>0 ? [l.slice(0,i).trim(), l.slice(i+3).trim(), "c"] : ["", l, "c"];
+  });
+}
+function pool(){
+  const on = new Set(boxes().filter(b=>b.checked).map(b=>b.dataset.a));
+  const base = SONGS.filter(s=>on.has(s[0])).concat(customSongs());
+  const seen = new Set(base.map(songKey));
+  const all = base.concat(dzTracks.filter(s=>!seen.has(songKey(s))));
+  return all.filter(s=>!banned.has(songKey(s)));
+}
+const songKey = s => norm(s[0])+"|"+norm(s[1]);
+const banned = new Set(store.get("ban",[]));
+function updBan(){
+  store.set("ban",[...banned]);
+  $("banInfo").innerHTML = banned.size ? `${banned.size} chanson${banned.size>1?"s":""} retirée${banned.size>1?"s":""} du jeu. <button class="ghost" id="unban">Les remettre</button>` : "";
+  const u = $("unban"); if (u) u.onclick = () => { banned.clear(); updBan(); updCount(); };
+}
+updBan();
+$("artists").addEventListener("change", updCount);
+document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{
+  const p=b.dataset.pick;
+  boxes().forEach(x=>x.checked = p==="all" || x.dataset.g===p);
+  updCount();
+});
+
+/* ---------- titres K-pop les plus écoutés sur Deezer (automatique) ---------- */
+const TOP = 40;
+let dzTracks = [];
+async function loadHits(){
+  const found = new Map();
+  for (const q of ["k-pop","kpop hits","k-pop nouveautés","kpop 2026"]){
+    try{
+      const d = await jsonp("https://api.deezer.com/search/playlist?limit=10&q="+encodeURIComponent(q));
+      (d && d.data || []).forEach(p=>{ if (/k-?pop/i.test(p.title) && p.nb_tracks>=10) found.set(p.id,p); });
+    }catch(e){}
+  }
+  const isDz = p => /deezer/i.test(p.user && p.user.name || "");
+  const lists = [...found.values()].sort((a,b)=>(isDz(b)-isDz(a)) || (b.nb_tracks-a.nb_tracks)).slice(0,5);
+  const tracks = new Map();
+  await Promise.all(lists.map(async p=>{
+    try{
+      const d = await jsonp(`https://api.deezer.com/playlist/${encodeURIComponent(p.id)}/tracks?limit=150`);
+      (d && d.data || []).forEach(t=>{ if (t.preview) tracks.set(t.id,t); });
+    }catch(e){}
+  }));
+  const seen = new Set();
+  dzTracks = [...tracks.values()].sort((a,b)=>(b.rank||0)-(a.rank||0)).map(t=>{
+    const info = {preview:t.preview, cover:t.album.cover_xl||t.album.cover_big, artist:t.artist.name, title:t.title_short||t.title};
+    return [info.artist, info.title, "d", info];
+  }).filter(s=>{ const k=songKey(s); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, TOP);
+  $("dzInfo").textContent = dzTracks.length
+    ? `${dzTracks.length} tubes K-pop du moment ajoutés automatiquement (les plus écoutés sur Deezer).`
+    : "Deezer ne répond pas pour l'instant. Le jeu marche quand même avec la liste de base.";
+  updCount();
+}
+updCount();
+loadHits();
+
+/* ---------- Deezer (JSONP) ---------- */
+function jsonp(url){
+  return new Promise((res,rej)=>{
+    const cb = "dz"+Math.random().toString(36).slice(2);
+    const s = document.createElement("script");
+    const clean = () => { clearTimeout(t); delete window[cb]; s.remove(); };
+    const t = setTimeout(()=>{clean();rej(new Error("timeout"))},8000);
+    window[cb] = d => { clean(); res(d); };
+    s.onerror = () => { clean(); rej(new Error("réseau")); };
+    s.src = url + (url.includes("?")?"&":"?") + "output=jsonp&callback=" + cb;
+    document.body.appendChild(s);
+  });
+}
+const cache = new Map();
+async function lookup([a,t,,known]){
+  if (known) return known;
+  const key = a+"|"+t;
+  if (cache.has(key)) return cache.get(key);
+  const p = (async()=>{
+    const qs = a ? [`artist:"${a}" track:"${t}"`, `${a} ${t}`] : [t];
+    for (const q of qs){
+      try{
+        const d = await jsonp("https://api.deezer.com/search?limit=10&q="+encodeURIComponent(q));
+        const list = (d && d.data || []).filter(x=>x.preview);
+        if (!list.length) continue;
+        const na = norm(a);
+        const hit = (na && list.find(x=>{const n=norm(x.artist.name);return n.includes(na)||na.includes(n)})) || list[0];
+        return {preview:hit.preview, cover:hit.album.cover_xl||hit.album.cover_big, artist:hit.artist.name, title:hit.title_short||hit.title};
+      }catch(e){}
+    }
+    return null;
+  })();
+  cache.set(key,p);
+  return p;
+}
+
+/* ---------- jeu ---------- */
+const audio = new Audio();
+audio.preload = "auto";
+let queue=[], idx=0, token=0, paused=false, skipping=false, played=0, wake=null;
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const FADE = 2000; // fondu de fin d'extrait (ms)
+
+/* voix "3, 2, 1" (bip si la voix n'est pas dispo) */
+let ac = null, voice = null;
+const WORDS = {1:"un",2:"deux",3:"trois"};
+function pickVoice(){ try{ const v=speechSynthesis.getVoices(); voice = v.find(x=>/^fr/i.test(x.lang)) || null; }catch{} }
+try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch{}
+function beep(c){
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.frequency.value = 660; o.connect(g); g.connect(ac.destination);
+    g.gain.setValueAtTime(.3, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime+.25);
+    o.start(); o.stop(ac.currentTime+.25);
+  }catch{}
+}
+function say(c){
+  try{
+    if (!window.speechSynthesis || !voice) return beep(c);
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(WORDS[c]||String(c));
+    u.voice = voice; u.lang = voice.lang; u.rate = 1.1; u.volume = 1;
+    speechSynthesis.speak(u);
+  }catch{ beep(c); }
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+async function wait(ms,tk){let t=0;while(t<ms){await sleep(100);if(tk!==token)return false;if(skipping)return true;if(!paused)t+=100}return true}
+
+function show(o){
+  $("num").classList.toggle("hide", o.num==null);
+  if (o.num!=null) $("num").textContent = o.num;
+  $("cover").classList.toggle("hide", !o.cover);
+  if (o.cover){ $("cover").src = o.cover; $("bg").style.backgroundImage = `url("${o.cover}")`; }
+  else $("bg").style.backgroundImage = "none";
+  $("title").textContent = o.title||"";
+  $("artist").textContent = o.artist||"";
+  $("msg").textContent = o.msg||"";
+}
+const bar = p => $("prog").firstElementChild.style.width = (p*100)+"%";
+
+async function start(){
+  const p = pool();
+  if (!p.length){ $("count").textContent = "Choisis au moins un groupe"; return; }
+  queue = shuffle(p).slice(0, +$("n").value);
+  idx = 0; played = 0; paused = false; $("pause").textContent = "Pause";
+  $("setup").classList.add("hide"); $("play").classList.remove("hide");
+  $("end").classList.add("hide"); $("ctl").classList.remove("hide");
+  try{ wake = await navigator.wakeLock?.request("screen"); }catch{}
+  // débloque l'audio sur mobile pendant le clic
+  audio.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+  audio.play().catch(()=>{});
+  try{ const u=new SpeechSynthesisUtterance(" "); u.volume=0; speechSynthesis.speak(u); }catch{}
+  try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); ac.resume(); }catch{}
+  run(++token);
+}
+
+async function run(tk){
+  const D = +$("dur").value*1000, G = +$("gap").value, before = $("reveal").value==="before";
+  while (idx < queue.length){
+    if (tk!==token) return;
+    skipping = false;
+    $("step").textContent = (idx+1)+" / "+queue.length;
+    $("next").textContent = ""; bar(0);
+    show({msg:"Je cherche la chanson…"});
+    const info = await lookup(queue[idx]);
+    if (tk!==token) return;
+    if (!info){ show({title:queue[idx][1], artist:queue[idx][0], msg:"Introuvable sur Deezer, on passe."}); await wait(1500,tk); idx++; continue; }
+    if (queue[idx+1]) lookup(queue[idx+1]);
+    // compte à rebours
+    for (let c=G;c>0;c--){
+      show(before ? {num:c, title:info.title, artist:info.artist} : {num:c, msg:"Prêts ?"});
+      if (c<=3) say(c);
+      if (!await wait(1000,tk)) return;
+      if (skipping) break;
+    }
+    if (skipping){ idx++; continue; }
+    // musique
+    show({cover:info.cover, title:info.title, artist:info.artist});
+    audio.src = info.preview; audio.volume = 1;
+    try { await audio.play(); }
+    catch {
+      $("tap").classList.remove("hide");
+      await new Promise(r=>$("tap").onclick=()=>{audio.play().catch(()=>{});r()});
+      $("tap").classList.add("hide");
+    }
+    if (tk!==token) return;
+    const len = () => Math.min(D, (audio.duration||30)*1000);
+    while (!audio.ended && audio.currentTime*1000 < len()){
+      await sleep(100);
+      if (tk!==token){ audio.pause(); return; }
+      if (skipping) break;
+      const t = audio.currentTime*1000, L = len();
+      bar(t/L);
+      audio.volume = Math.max(0, Math.min(1, (L-t)/FADE));
+    }
+    audio.pause(); played++; idx++;
+  }
+  finish();
+}
+
+function finish(){
+  token++; audio.pause(); bar(1);
+  show({});
+  $("end").classList.remove("hide"); $("ctl").classList.add("hide");
+  $("endtxt").textContent = played+" chansons dansées.";
+  try{ wake?.release(); }catch{}
+}
+function stop(){
+  token++; audio.pause(); paused=false;
+  $("play").classList.add("hide"); $("setup").classList.remove("hide");
+  $("tap").classList.add("hide");
+  try{ wake?.release(); }catch{}
+}
+
+$("go").onclick = start;
+$("again").onclick = start;
+$("stop").onclick = stop;
+$("skip").onclick = () => { skipping = true; };
+$("ban").onclick = () => {
+  const s = queue[idx];
+  if (s){ banned.add(songKey(s)); updBan(); updCount(); }
+  skipping = true;
+};
+$("pause").onclick = () => {
+  paused = !paused;
+  $("pause").textContent = paused ? "Reprendre" : "Pause";
+  if (paused) audio.pause(); else if (audio.src.startsWith("http") && !audio.ended) audio.play().catch(()=>{});
+};
+document.addEventListener("keydown", e=>{
+  if ($("play").classList.contains("hide")) return;
+  if (e.key===" "){ e.preventDefault(); $("pause").click(); }
+  if (e.key==="ArrowRight") $("skip").click();
+  if (e.key==="Escape") stop();
+});
+document.addEventListener("visibilitychange", async ()=>{
+  if (document.visibilityState==="visible" && !$("play").classList.contains("hide")){ try{ wake = await navigator.wakeLock?.request("screen"); }catch{} }
+});
+}
+</script>
+</body>
+</html>
