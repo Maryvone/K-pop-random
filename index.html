@@ -49,55 +49,87 @@ h2{font-size:26px;margin-bottom:10px}
 .chip small{opacity:.7}
 .chip:has(input:checked){background:var(--paper);color:var(--ink);border-color:var(--paper)}
 #go{background:var(--sun);color:var(--ink);font-size:22px;min-height:64px;padding:0 40px;justify-self:start}
-#count{font-weight:600;opacity:.85}
+.sec{background:var(--soft);border-radius:20px;padding:0 18px}
+.sec summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;min-height:64px;cursor:pointer;font-family:"Dela Gothic One",Outfit,sans-serif;font-size:24px}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary span::before{content:"▸";display:inline-block;margin-right:10px;color:var(--pink);transition:transform .2s}
+.sec[open] summary span::before{transform:rotate(90deg)}
+.sec summary small{font:600 15px Outfit,sans-serif;opacity:.8}
+.sec[open]{padding-bottom:20px}
+.sec select,.sec textarea,.sec input[type=number]{background:var(--ink)}
+input[type=number]{color:var(--paper);border:2px solid #4a2d72;border-radius:14px;padding:10px 12px;font-size:16px;min-height:48px;width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.seg label{position:relative;border-radius:999px;padding:10px 16px;border:2px solid #5a3a85;font-weight:600;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--sun);color:var(--ink);border-color:var(--sun)}
+.seg label:focus-within{outline:3px solid var(--sun);outline-offset:2px}
+.ticks{position:relative;display:block;height:30px;margin:-6px 11px 0}
+.ticks i{position:absolute;top:0;width:2px;height:8px;background:#ffffff66;font:600 12px Outfit,sans-serif;font-style:normal;transform:translateX(-1px)}
+.ticks i.maj{height:14px;width:3px;background:var(--paper)}
+.ticks i span{position:absolute;top:15px;left:50%;transform:translateX(-50%);color:var(--paper);opacity:.85}
+input[type=range]{width:100%;height:48px;accent-color:var(--pink);background:transparent}
+label.f b{color:var(--sun)}
+.calc{margin:16px 0 0;font-size:20px;font-weight:800;color:var(--sun)}
 .note{font-size:14px;opacity:.7;margin:6px 0 0}
 </style>
 <section id="setup">
   <header><div>
     <h1>Random K-pop <svg class="shuf" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3c5 0 6 10 11 10h2M3 17h3c5 0 6-10 11-10h2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M18 3.5 22 7l-4 3.5zM18 13.5l4 3.5-4 3.5z" fill="currentColor"/></svg></h1>
-    <p>Les refrains s'enchaînent au hasard. Tu reconnais la chanson ? Tu danses. Tu ne la connais pas ? Tu sors du cercle.</p>
+    <p>Les refrains s'enchaînent au hasard. Dès que tu reconnais la chanson, à toi de briller sur la piste !</p>
   </div></header>
   <main>
-    <div class="row">
-      <label class="f">Nombre de titres
-        <select id="n"><option>10</option><option selected>20</option><option>30</option><option value="999">Tous</option></select>
-      </label>
-      <label class="f">Durée de chaque extrait
-        <select id="dur"><option value="15">15 secondes</option><option value="20" selected>20 secondes</option><option value="30">30 secondes</option></select>
-      </label>
-      <label class="f">Pause entre les titres
-        <select id="gap"><option value="3" selected>3 secondes</option><option value="5">5 secondes</option><option value="8">8 secondes</option></select>
-      </label>
-      <label class="f">Titre affiché
-        <select id="reveal"><option value="before" selected>Avant la musique</option><option value="during">Quand la musique démarre</option></select>
-      </label>
-    </div>
+    <details class="sec" id="secGame">
+      <summary><span>Paramétrage</span><small id="sumGame"></small></summary>
+      <div class="seg" role="radiogroup" aria-label="Ce que je choisis">
+        <label><input type="radio" name="mode" value="time" checked>Durée totale</label>
+        <label><input type="radio" name="mode" value="count">Nombre de titres</label>
+      </div>
+      <div class="row">
+        <label class="f hide" id="wrapMin">Durée totale (minutes)
+          <input id="mins" type="number" inputmode="numeric" min="1" max="180" value="10">
+        </label>
+        <label class="f" id="wrapN">Nombre de titres
+          <input id="n" type="number" inputmode="numeric" min="1" max="300" value="20">
+        </label>
+        <label class="f">Durée de chaque extrait : <b id="durV">20 s</b>
+          <input id="dur" type="range" min="10" max="60" step="5" value="20" list="durTicks">
+          <span class="ticks" aria-hidden="true"><i class="maj" style="left:0%"><span>10</span></i><i class="" style="left:10%"></i><i class="maj" style="left:20%"><span>20</span></i><i class="" style="left:30%"></i><i class="maj" style="left:40%"><span>30</span></i><i class="" style="left:50%"></i><i class="maj" style="left:60%"><span>40</span></i><i class="" style="left:70%"></i><i class="maj" style="left:80%"><span>50</span></i><i class="" style="left:90%"></i><i class="maj" style="left:100%"><span>60</span></i></span>
+        </label>
+        <label class="f">Pause entre les titres : <b id="gapV">3 s</b>
+          <input id="gap" type="range" min="1" max="10" step="1" value="3">
+          <span class="ticks" aria-hidden="true"><i class="maj" style="left:0%"><span>1</span></i><i class="" style="left:11%"><span>2</span></i><i class="" style="left:22%"><span>3</span></i><i class="" style="left:33%"><span>4</span></i><i class="maj" style="left:44%"><span>5</span></i><i class="" style="left:56%"><span>6</span></i><i class="" style="left:67%"><span>7</span></i><i class="" style="left:78%"><span>8</span></i><i class="" style="left:89%"><span>9</span></i><i class="maj" style="left:100%"><span>10</span></i></span>
+        </label>
+        <label class="f">Titre affiché
+          <select id="reveal"><option value="before" selected>Avant la musique</option><option value="during">Quand la musique démarre</option></select>
+        </label>
+      </div>
+      <p class="calc" id="calc"></p>
+    </details>
 
-    <div>
-      <h2>Groupes</h2>
+    <details class="sec" id="secGroups">
+      <summary><span>Groupes</span><small id="count"></small></summary>
       <div class="bar">
         <button class="ghost" data-pick="all">Tout</button>
         <button class="ghost" data-pick="g">Girls groups</button>
         <button class="ghost" data-pick="b">Boys groups</button>
         <button class="ghost" data-pick="none">Aucun</button>
-        <span id="count"></span>
       </div>
       <div class="chips" id="artists"></div>
-    </div>
+    </details>
 
-    <div>
-      <h2>Nouveautés K-pop</h2>
+    <details class="sec" id="secNew">
+      <summary><span>Nouveautés K-pop</span><small id="sumNew"></small></summary>
       <p class="note" id="dzInfo" style="font-size:16px;opacity:.85">Recherche des titres K-pop les plus écoutés sur Deezer…</p>
-    </div>
+    </details>
 
-    <div>
-      <h2>Ajouter des chansons</h2>
+    <details class="sec" id="secCustom">
+      <summary><span>Mes chansons</span><small id="sumCustom"></small></summary>
       <label class="f">Une par ligne, sous la forme « Artiste - Titre »
         <textarea id="custom" placeholder="TWICE - Strategy&#10;BTS - Butter"></textarea>
       </label>
       <p class="note">Elles sont ajoutées au tirage et gardées sur ce téléphone.</p>
       <p class="note" id="banInfo"></p>
-    </div>
+    </details>
 
     <button id="go"><svg class="shuf" style="width:26px;height:26px;vertical-align:-5px;margin-right:8px" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3c5 0 6 10 11 10h2M3 17h3c5 0 6-10 11-10h2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M18 3.5 22 7l-4 3.5zM18 13.5l4 3.5-4 3.5z" fill="currentColor"/></svg>C'est parti</button>
   </main>
@@ -178,7 +210,31 @@ $("artists").innerHTML = artists.map(([a,g],i)=>{
   const c = SONGS.filter(s=>s[0]===a).length;
   return `<label class="chip"><input type="checkbox" data-a="${esc(a)}" data-g="${g}" ${off.has(a)?"":"checked"}>${esc(a)} <small>${c}</small></label>`;
 }).join("");
-for (const id of ["n","dur","gap","reveal"]) { const v = store.get(id,null); if (v!=null) $(id).value = v; $(id).onchange = () => store.set(id,$(id).value); }
+for (const id of ["n","mins","dur","gap","reveal"]) {
+  const v = store.get(id,null); if (v!=null && !(id==="n" && +v>300)) $(id).value = v;
+  $(id).addEventListener("input", () => { store.set(id,$(id).value); updPlan(); });
+}
+const modeEls = [...document.querySelectorAll('input[name=mode]')];
+{ const m = store.get("mode","time"); modeEls.forEach(r=>r.checked = r.value===m); }
+modeEls.forEach(r=>r.onchange = () => { store.set("mode", r.value); updPlan(); });
+const PER = () => +$("dur").value + +$("gap").value + 1;   // secondes par titre (+1 s de chargement)
+const fmt = sec => { sec=Math.round(sec); const m=Math.floor(sec/60), r=sec%60; return m ? (m+" min"+(r?" "+String(r).padStart(2,"0")+" s":"")) : r+" s"; };
+function plan(){
+  const avail = pool().length, per = PER();
+  const byTime = modeEls.find(r=>r.checked).value === "time";
+  let n = byTime ? Math.max(1, Math.round(Math.max(1,+$("mins").value||1)*60/per)) : Math.max(1, Math.round(+$("n").value||1));
+  const capped = n > avail; if (capped) n = avail;
+  return {n, secs:n*per, byTime, capped, avail};
+}
+function updPlan(){
+  $("durV").textContent = +$("dur").value===60 ? "1 min" : $("dur").value+" s"; $("gapV").textContent = $("gap").value+" s";
+  const byTime = modeEls.find(r=>r.checked).value === "time";
+  $("wrapN").classList.toggle("hide", byTime); $("wrapMin").classList.toggle("hide", !byTime);
+  const p = plan();
+  const txt = p.n ? `${p.n} titre${p.n>1?"s":""} ≈ ${fmt(p.secs)}` : "Aucune chanson choisie";
+  $("calc").textContent = p.n ? (p.byTime ? `Ça fait ${txt.replace(" ≈ "," pour ")}` : `Ça dure environ ${fmt(p.secs)}`) + (p.capped ? ` (il n'y a que ${p.avail} chansons dans le tirage)` : "") : txt;
+  $("sumGame").textContent = txt;
+}
 $("custom").value = store.get("custom","");
 $("custom").oninput = () => { store.set("custom",$("custom").value); updCount(); };
 
@@ -187,6 +243,10 @@ function updCount(){
   const on = new Set(boxes().filter(b=>b.checked).map(b=>b.dataset.a));
   store.set("off", boxes().filter(b=>!b.checked).map(b=>b.dataset.a));
   $("count").textContent = pool().length + " chansons dans le tirage";
+  const c = customSongs().length;
+  $("sumCustom").textContent = (c ? c+" ajoutée"+(c>1?"s":"") : "aucune") + (banned.size ? " · "+banned.size+" retirée"+(banned.size>1?"s":"") : "");
+  $("sumNew").textContent = dzTracks.length ? dzTracks.length+" tubes du moment" : "";
+  updPlan();
 }
 function customSongs(){
   return $("custom").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{
@@ -333,7 +393,7 @@ const bar = p => $("prog").firstElementChild.style.width = (p*100)+"%";
 async function start(){
   const p = pool();
   if (!p.length){ $("count").textContent = "Choisis au moins un groupe"; return; }
-  queue = shuffle(p).slice(0, +$("n").value);
+  queue = shuffle(p).slice(0, plan().n);
   idx = 0; played = 0; paused = false; $("pause").textContent = "Pause";
   $("setup").classList.add("hide"); $("play").classList.remove("hide");
   $("end").classList.add("hide"); $("ctl").classList.remove("hide");
@@ -376,14 +436,18 @@ async function run(tk){
       $("tap").classList.add("hide");
     }
     if (tk!==token) return;
-    const len = () => Math.min(D, (audio.duration||30)*1000);
-    while (!audio.ended && audio.currentTime*1000 < len()){
+    // au-delà des 30 s d'extrait Deezer, l'extrait repart du début
+    let done = 0, last = audio.currentTime;
+    while (done < D){
       await sleep(100);
       if (tk!==token){ audio.pause(); return; }
       if (skipping) break;
-      const t = audio.currentTime*1000, L = len();
-      bar(t/L);
-      audio.volume = Math.max(0, Math.min(1, (L-t)/FADE));
+      if (audio.ended){ audio.currentTime = 0; last = 0; audio.play().catch(()=>{}); continue; }
+      const t = audio.currentTime;
+      if (t >= last) done += (t-last)*1000;
+      last = t;
+      bar(done/D);
+      audio.volume = Math.max(0, Math.min(1, (D-done)/FADE));
     }
     audio.pause(); played++; idx++;
   }
