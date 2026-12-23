@@ -253,10 +253,19 @@ const store = {get(k,d){try{const v=localStorage.getItem("kr_"+k);return v==null
 /* ---------- réglages ---------- */
 const artists = [...new Map(SONGS.map(s=>[s[0],s[2]])).entries()];
 const off = new Set(store.get("off",[]));
-$("artists").innerHTML = artists.map(([a,g],i)=>{
-  const c = SONGS.filter(s=>s[0]===a).length;
-  return `<label class="chip"><input type="checkbox" data-a="${esc(a)}" data-g="${g}" ${off.has(a)?"":"checked"}>${esc(a)} <small>${c}</small></label>`;
-}).join("");
+let dzTracks = [], extraTracks = [];
+const fetchedArtists = new Set();
+const chipList = artists.map(([a,g])=>({a,g}));
+function renderChips(){
+  const prev = new Map([...document.querySelectorAll("#artists input")].map(b=>[b.dataset.a,b.checked]));
+  const allOn = prev.size ? [...prev.values()].every(Boolean) : true;
+  $("artists").innerHTML = chipList.map(({a,g})=>{
+    const c = SONGS.filter(s=>s[0]===a).length + dzTracks.filter(s=>s[4]===a && !SONGS.some(b=>b[0]===a && norm(b[1])===norm(s[1]))).length;
+    const on = prev.has(a) ? prev.get(a) : (!off.has(a) && allOn);
+    return `<label class="chip"><input type="checkbox" data-a="${esc(a)}" data-g="${g}" ${on?"checked":""}>${esc(a)} <small>${c}</small></label>`;
+  }).join("");
+}
+renderChips();
 for (const id of ["n","mins","dur","gap","reveal"]) {
   const v = store.get(id,null); if (v!=null && !(id==="n" && +v>300)) $(id).value = v;
   $(id).addEventListener("input", () => { store.set(id,$(id).value); updPlan(); });
@@ -270,16 +279,15 @@ function plan(){
   const avail = pool().length, per = PER();
   const byTime = modeEls.find(r=>r.checked).value === "time";
   let n = byTime ? Math.max(1, Math.round(Math.max(1,+$("mins").value||1)*60/per)) : Math.max(1, Math.round(+$("n").value||1));
-  const capped = n > avail; if (capped) n = avail;
-  return {n, secs:n*per, byTime, capped, avail};
+  return {n, secs:n*per, byTime, short: n > avail, avail};
 }
 function updPlan(){
   $("durV").textContent = +$("dur").value===60 ? "1 min" : $("dur").value+" s"; $("gapV").textContent = $("gap").value+" s";
   const byTime = modeEls.find(r=>r.checked).value === "time";
   $("wrapN").classList.toggle("hide", byTime); $("wrapMin").classList.toggle("hide", !byTime);
   const p = plan();
-  const txt = p.n ? `${p.n} titre${p.n>1?"s":""} ≈ ${fmt(p.secs)}` : "Aucune chanson choisie";
-  $("calc").textContent = p.n ? (p.byTime ? `Ça fait ${txt.replace(" ≈ "," pour ")}` : `Ça dure environ ${fmt(p.secs)}`) + (p.capped ? ` (il n'y a que ${p.avail} chansons dans le tirage)` : "") : txt;
+  const txt = p.avail ? `${p.n} titre${p.n>1?"s":""} ≈ ${fmt(p.secs)}` : "Aucune chanson choisie";
+  $("calc").textContent = p.n ? (p.byTime ? `Ça fait ${txt.replace(" ≈ "," pour ")}` : `Ça dure environ ${fmt(p.secs)}`) + (p.short && p.avail ? `. Il n'y a que ${p.avail} chanson${p.avail>1?"s":""} dans le tirage : je compléterai avec d'autres titres de ces groupes trouvés sur Deezer.` : "") : txt;
   $("sumGame").textContent = txt;
 }
 $("custom").value = store.get("custom","");
@@ -305,7 +313,7 @@ function pool(){
   const on = new Set(boxes().filter(b=>b.checked).map(b=>b.dataset.a));
   const base = SONGS.filter(s=>on.has(s[0])).concat(customSongs());
   const seen = new Set(base.map(songKey));
-  const all = base.concat(dzTracks.filter(s=>!seen.has(songKey(s))));
+  const all = base.concat(dzTracks.concat(extraTracks).filter(s=>on.has(s[4]) && !seen.has(songKey(s)) && !seen.has(norm(s[4])+"|"+norm(s[1]))));
   return all.filter(s=>!banned.has(songKey(s)));
 }
 const songKey = s => norm(s[0])+"|"+norm(s[1]);
@@ -325,7 +333,6 @@ document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{
 
 /* ---------- titres K-pop les plus écoutés sur Deezer (automatique) ---------- */
 const TOP = 40;
-let dzTracks = [];
 async function loadHits(){
   const found = new Map();
   for (const q of ["k-pop","kpop hits","k-pop nouveautés","kpop 2026"]){
@@ -348,6 +355,14 @@ async function loadHits(){
     const info = {preview:t.preview, cover:t.album.cover_xl||t.album.cover_big, artist:t.artist.name, title:t.title_short||t.title};
     return [info.artist, info.title, "d", info];
   }).filter(s=>{ const k=songKey(s); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, TOP);
+  // chaque tube est rattaché à un groupe de la liste, ou ajoute un nouveau groupe
+  for (const t of dzTracks){
+    const n = norm(t[0]);
+    const hit = chipList.find(c=>{ const m=norm(c.a); return m && (n===m || n.includes(m)); });
+    if (hit) t[4] = hit.a;
+    else { t[4] = t[0]; if (!chipList.some(c=>c.a===t[0])) chipList.push({a:t[0], g:"n"}); }
+  }
+  renderChips();
   $("dzInfo").textContent = dzTracks.length
     ? `${dzTracks.length} tubes K-pop du moment ajoutés automatiquement (les plus écoutés sur Deezer).`
     : "Deezer ne répond pas pour l'instant. Le jeu marche quand même avec la liste de base.";
@@ -457,10 +472,30 @@ function show(o){
 }
 const bar = p => $("prog").firstElementChild.style.width = (p*100)+"%";
 
+async function moreSongs(want){
+  const on = boxes().filter(b=>b.checked).map(b=>b.dataset.a).filter(x=>!fetchedArtists.has(x));
+  const todo = shuffle(on);
+  while (todo.length && pool().length < want){
+    await Promise.all(todo.splice(0,4).map(async a=>{
+      fetchedArtists.add(a);
+      try{
+        const d = await jsonp("https://api.deezer.com/search/artist?limit=5&q="+encodeURIComponent(a));
+        const list = d && d.data || []; if (!list.length) return;
+        const ar = list.find(x=>norm(x.name)===norm(a)) || list[0];
+        const t = await jsonp(`https://api.deezer.com/artist/${encodeURIComponent(ar.id)}/top?limit=50`);
+        (t && t.data || []).filter(x=>x.preview).forEach(x=>{
+          const info = {preview:x.preview, cover:x.album.cover_xl||x.album.cover_big, artist:x.artist.name, title:x.title_short||x.title};
+          const s2 = [info.artist, info.title, "d", info, a];
+          if (!extraTracks.some(e=>e[4]===a && norm(e[1])===norm(info.title))) extraTracks.push(s2);
+        });
+      }catch(e){}
+    }));
+  }
+  updCount();
+}
 async function start(){
-  const p = pool();
-  if (!p.length){ $("count").textContent = "Choisis au moins un groupe"; return; }
-  queue = shuffle(p).slice(0, plan().n);
+  if (!pool().length){ $("count").textContent = "Choisis au moins un groupe"; return; }
+  queue = [];
   idx = 0; played = 0; paused = false; $("pauseL").textContent = "Pause"; $("pause").classList.remove("paused");
   $("setup").classList.add("hide"); $("play").classList.remove("hide");
   $("end").classList.add("hide"); $("ctl").classList.remove("hide");
@@ -470,7 +505,17 @@ async function start(){
   audio.play().catch(()=>{});
   try{ const u=new SpeechSynthesisUtterance(" "); u.volume=0; speechSynthesis.speak(u); }catch{}
   try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); ac.resume(); }catch{}
-  run(++token);
+  const tk = ++token, want = plan().n;
+  if (pool().length < want){ show({msg:"Je cherche plus de chansons de ces groupes…"}); await moreSongs(want); }
+  if (tk!==token) return;
+  const p = shuffle(pool());
+  queue = p.slice(0, want);
+  while (queue.length < want){            // pas assez de titres : on en rejoue, jamais deux fois de suite
+    const more = shuffle(p);
+    if (more.length>1 && songKey(more[0])===songKey(queue[queue.length-1])) more.push(more.shift());
+    queue = queue.concat(more).slice(0, want);
+  }
+  run(tk);
 }
 
 async function run(tk){
