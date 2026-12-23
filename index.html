@@ -263,9 +263,8 @@ function renderChips(){
   const prev = new Map([...document.querySelectorAll("#artists input")].map(b=>[b.dataset.a,b.checked]));
   const allOn = prev.size ? [...prev.values()].every(Boolean) : true;
   $("artists").innerHTML = chipList.map(({a,g})=>{
-    const c = SONGS.filter(s=>s[0]===a).length + dzTracks.filter(s=>s[4]===a && !SONGS.some(b=>b[0]===a && norm(b[1])===norm(s[1]))).length;
     const on = prev.has(a) ? prev.get(a) : (!off.has(a) && allOn);
-    return `<label class="chip"><input type="checkbox" data-a="${esc(a)}" data-g="${g}" ${on?"checked":""}>${esc(a)} <small>· ${c} titre${c>1?"s":""}</small></label>`;
+    return `<label class="chip"><input type="checkbox" data-a="${esc(a)}" data-g="${g}" ${on?"checked":""}>${esc(a)}</label>`;
   }).join("");
 }
 renderChips();
@@ -290,7 +289,7 @@ function updPlan(){
   $("wrapN").classList.toggle("hide", byTime); $("wrapMin").classList.toggle("hide", !byTime);
   const p = plan();
   const txt = p.avail ? `${p.n} titre${p.n>1?"s":""} ≈ ${fmt(p.secs)}` : "Aucune chanson choisie";
-  $("calc").textContent = p.n ? (p.byTime ? `Ça fait ${txt.replace(" ≈ "," pour ")}` : `Ça dure environ ${fmt(p.secs)}`) + (p.short && p.avail ? `. Il n'y a que ${p.avail} chanson${p.avail>1?"s":""} dans le tirage : je compléterai avec d'autres titres de ces groupes trouvés sur Deezer.` : "") : txt;
+  $("calc").textContent = p.n ? (p.byTime ? `Ça fait ${txt.replace(" ≈ "," pour ")}` : `Ça dure environ ${fmt(p.secs)}`) + "" : txt;
   $("sumGame").textContent = txt;
 }
 $("custom").value = store.get("custom","");
@@ -301,7 +300,7 @@ function updCount(){
   const on = new Set(boxes().filter(b=>b.checked).map(b=>b.dataset.a));
   store.set("off", boxes().filter(b=>!b.checked).map(b=>b.dataset.a));
   const sel = boxes().filter(b=>b.checked).map(b=>b.dataset.a), nb = pool().length;
-  $("count").textContent = (sel.length===1 ? sel[0]+" seulement" : sel.length+" groupes") + " · " + nb + " chanson" + (nb>1?"s":"");
+  $("count").textContent = sel.length===1 ? sel[0]+" seulement" : sel.length===chipList.length ? "Tous les groupes" : sel.length ? sel.length+" groupes" : "Aucun groupe choisi";
   const c = customSongs().length;
   $("sumCustom").textContent = (c ? c+" ajoutée"+(c>1?"s":"") : "aucune") + (banned.size ? " · "+banned.size+" retirée"+(banned.size>1?"s":"") : "");
   $("sumNew").textContent = dzTracks.length ? dzTracks.length+" tubes du moment" : "";
