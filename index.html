@@ -150,6 +150,9 @@ label.f b{color:var(--deep)}
         <label class="f">Titre affiché
           <select id="reveal"><option value="before" selected>Avant la musique</option><option value="during">Quand la musique démarre</option></select>
         </label>
+        <label class="f">Voix du « 3, 2, 1 »
+          <span style="display:flex;gap:10px"><select id="voice" style="flex:1"><option value="auto">Voix pétillante (automatique)</option><option value="sounds">Petits sons, sans voix</option></select><button type="button" class="ghost" id="testVoice">Tester</button></span>
+        </label>
       </div>
       <p class="calc" id="calc"></p>
     </details>
@@ -396,28 +399,48 @@ let queue=[], idx=0, token=0, paused=false, skipping=false, played=0, wake=null;
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
 const FADE = 2000; // fondu de fin d'extrait (ms)
 
-/* voix "3, 2, 1" (bip si la voix n'est pas dispo) */
-let ac = null, voice = null;
-const WORDS = {1:"un",2:"deux",3:"trois"};
-function pickVoice(){ try{ const v=speechSynthesis.getVoices(); voice = v.find(x=>/^fr/i.test(x.lang)) || null; }catch{} }
-try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch{}
-function beep(c){
+/* voix "3, 2, 1" : voix française choisie + petit "pop" à chaque chiffre */
+let ac = null, voices = [];
+const WORDS = {1:"Un !",2:"Deux !",3:"Trois !"};
+const NICE = /google|amélie|amelie|audrey|marie|denise|aurélie|natural|online|enhanced|premium/i;
+function loadVoices(){
+  try{
+    voices = speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang))
+      .sort((a,b)=>(NICE.test(b.name)-NICE.test(a.name)) || (/fr-FR/i.test(b.lang)-/fr-FR/i.test(a.lang)));
+  }catch{ voices = []; }
+  const sel = $("voice"); if (!sel) return;
+  const cur = store.get("voice","auto");
+  sel.innerHTML = `<option value="auto">Voix pétillante (automatique)</option>`
+    + voices.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name.replace(/\s*\(.*\)$/,""))}</option>`).join("")
+    + `<option value="sounds">Petits sons, sans voix</option>`;
+  sel.value = [...sel.options].some(o=>o.value===cur) ? cur : "auto";
+}
+function currentVoice(){
+  const v = $("voice") ? $("voice").value : "auto";
+  if (v==="sounds") return null;
+  return voices.find(x=>x.voiceURI===v) || voices[0] || null;
+}
+function chime(c){
   try{
     ac = ac || new (window.AudioContext||window.webkitAudioContext)();
-    const o=ac.createOscillator(), g=ac.createGain();
-    o.frequency.value = 660; o.connect(g); g.connect(ac.destination);
-    g.gain.setValueAtTime(.3, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime+.25);
-    o.start(); o.stop(ac.currentTime+.25);
+    const t = ac.currentTime, f = {3:523,2:659,1:784}[c] || 880;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(f*.7, t); o.frequency.exponentialRampToValueAtTime(f, t+.06);
+    o.connect(g); g.connect(ac.destination);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t+.02); g.gain.exponentialRampToValueAtTime(.0001, t+.3);
+    o.start(t); o.stop(t+.32);
   }catch{}
 }
 function say(c){
+  chime(c);
   try{
-    if (!window.speechSynthesis || !voice) return beep(c);
+    const v = currentVoice();
+    if (!window.speechSynthesis || !v) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(WORDS[c]||String(c));
-    u.voice = voice; u.lang = voice.lang; u.rate = 1.1; u.volume = 1;
+    u.voice = v; u.lang = v.lang; u.pitch = 1.4; u.rate = 1.05; u.volume = 1;
     speechSynthesis.speak(u);
-  }catch{ beep(c); }
+  }catch{}
 }
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 async function wait(ms,tk){let t=0;while(t<ms){await sleep(100);if(tk!==token)return false;if(skipping)return true;if(!paused)t+=100}return true}
@@ -536,6 +559,12 @@ document.addEventListener("keydown", e=>{
 document.addEventListener("visibilitychange", async ()=>{
   if (document.visibilityState==="visible" && !$("play").classList.contains("hide")){ try{ wake = await navigator.wakeLock?.request("screen"); }catch{} }
 });
+try{ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }catch{ loadVoices(); }
+$("voice").onchange = () => store.set("voice", $("voice").value);
+$("testVoice").onclick = async () => {
+  try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); ac.resume(); }catch{}
+  for (const c of [3,2,1]){ say(c); await sleep(1000); }
+};
 }
 </script>
 </body>
